@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  blockchain-db:
+    image: postgres:15
+    container_name: blockchain-postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: adminpassword
+      POSTGRES_DB: blockchain_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U admin -d blockchain_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  blockchain-api:
+    build:
+      context: .
+      dockerfile: DockerFile
+    container_name: blockchain-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://admin:adminpassword@blockchain-db:5432/blockchain_db
+    depends_on:
+      blockchain-db:
+        condition: service_healthy
+    volumes:
+      - ./blockchain:/app/blockchain
+
+volumes:
+  postgres_data:
